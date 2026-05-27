@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="ابحث عن نتيجتك باستخدام الكود الخاص بك في نظام إدارة نتائج الطلاب" />
+  <title>نتيجة الطالب – نظام النتائج</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet" />
+</head>
+
+<body>
+  <nav class="navbar">
+    <a class="admin-btn" href="dashboard.html">🔐</a>
+    <div class="navbar-brand">
+      <div class="navbar-logo">🎓</div>
+      نظام النتائج
+    </div>
+  </nav>
+  <div class="hero">
+    <h1>مدرسة WE الثانوية المشتركة للتكنولوجيا التطبيقية بالمنيا</h1>
+    <h1 style="font-size:0.9rem;margin-top:.5rem;">اعرف نتيجتك الآن</h1>
+    <p>أدخل الكود الخاص بك للاطلاع على نتائج جميع المواد</p>
+  </div>
+  <div class="search-box">
+    <select id="gradeSelect" class="search-select">
+      <option value="">— اختر الصف أولاً —</option>
+      <option value="1">الصف الأول</option>
+      <option value="2">الصف الثاني</option>
+    </select>
+    <div class="search-row">
+      <input id="codeInput" type="text" class="search-input" placeholder="أدخل كود الطالب..." />
+      <button class="btn-search" onclick="searchStudent()">🔍 بحث</button>
+    </div>
+  </div>
+
+  <div class="msg msg-error" id="msgError"></div>
+  <div class="msg msg-blocked" id="msgBlocked">
+    🚫 <strong>تم حجب النتيجة</strong> — يرجى مراجعة إدارة المدرسة لسداد المصروفات للتمكن من عرض النتيجة.
+  </div>
+
+  <div class="result-wrap" id="resultWrap">
+    <div class="result-card">
+      <div class="student-head">
+        <div class="avatar" id="resAvatar">؟</div>
+        <div>
+          <div class="student-name" id="resName">—</div>
+          <div class="student-meta" id="resMeta">—</div>
+        </div>
+      </div>
+      <div class="section-label">📚 المواد الدراسية</div>
+      <table class="grades">
+        <thead>
+          <tr>
+            <th>المادة</th>
+            <th>الدرجة</th>
+            <th>التقدير</th>
+          </tr>
+        </thead>
+        <tbody id="gradesBody"></tbody>
+      </table>
+      <div class="summary">
+        <div class="sum-item">
+          <div class="sum-val" id="resTotal">—</div>
+          <div class="sum-lbl">المجموع الكلي</div>
+        </div>
+        <div class="sum-item">
+          <div class="sum-val" id="resPct">—</div>
+          <div class="sum-lbl">النسبة المئوية</div>
+        </div>
+        <div class="sum-item">
+          <div class="sum-val" id="resGrade">—</div>
+          <div class="sum-lbl">التقدير النهائي</div>
+        </div>
+      </div>
+      <div class="final-badge" id="resFinal">—</div>
+      <div class="note">★ المواد المُعلَّمة بنجمة (التربية الوطنية / الدينية) لا تُحتسب في المجموع · هذه النتيجة
+        استرشادية ويرجى التوجه لمكتب التقييم للتحقق من التقديرات</div>
+    </div>
+  </div>
+
+  <div class="footer">Eng.Ahmed Ramadan © 2026</div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script>
+    const SUPABASE_URL = 'https://woarkemwoixfrtdytdvm.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_h4UYTe2VNID9qCOFB0yKEQ_S2RU-zAk';
+    const { createClient } = supabase;
+    const db = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    function gradeInfo(score) {
+      if (score >= 90) return { text: 'ممتاز', cls: 'b-ex' };
+      if (score >= 80) return { text: 'جيد جداً', cls: 'b-vg' };
+      if (score >= 65) return { text: 'جيد', cls: 'b-g' };
+      if (score >= 50) return { text: 'مقبول', cls: 'b-p' };
+      return { text: 'راسب', cls: 'b-f' };
+    }
+    function finalGrade(pct) {
+      if (pct >= 90) return 'ممتاز';
+      if (pct >= 80) return 'جيد جداً';
+      if (pct >= 65) return 'جيد';
+      if (pct >= 50) return 'مقبول';
+      return 'راسب';
+    }
+
+    async function searchStudent() {
+      const grade = document.getElementById('gradeSelect').value;
+      const code = document.getElementById('codeInput').value.trim();
+      const err = document.getElementById('msgError');
+      const blk = document.getElementById('msgBlocked');
+      const res = document.getElementById('resultWrap');
+      err.style.display = 'none'; blk.style.display = 'none'; res.style.display = 'none';
+
+      if (!grade) { err.textContent = '⚠️ يرجى اختيار الصف أولاً.'; err.style.display = 'block'; return; }
+      if (!code) { err.textContent = '⚠️ يرجى إدخال كود الطالب.'; err.style.display = 'block'; return; }
+
+      const { data, error } = await db.from('students').select('*').eq('code', code.toUpperCase()).eq('grade', grade).single();
+
+      if (error || !data) { err.textContent = '❌ لم يتم العثور على طالب بهذا الكود. تأكد من الكود والصف وحاول مرة أخرى.'; err.style.display = 'block'; return; }
+
+      if (data.blocked) { blk.style.display = 'block'; return; }
+
+      const grades = data.grades || [];
+      const parts = data.name.split(' ');
+      document.getElementById('resAvatar').textContent = (parts[0]?.[0] || '') + (parts[1]?.[0] || '');
+      document.getElementById('resName').textContent = data.name;
+      document.getElementById('resMeta').textContent = `كود الطالب: ${data.code} | الصف: ${grade === '1' ? 'الأول' : grade === '2' ? 'الثاني' : 'الثالث'}`;
+
+      let total = 0, maxT = 0, rows = '';
+      grades.forEach(g => {
+        const gi = gradeInfo(g.score);
+        const isStar = g.subject.includes('★');
+        if (!isStar) { total += g.score; maxT += g.max; }
+        rows += `<tr><td>${g.subject}</td><td style="font-weight:700;">${g.score}/${g.max}</td><td><span class="badge ${gi.cls}">${gi.text}</span></td></tr>`;
+      });
+      document.getElementById('gradesBody').innerHTML = rows;
+      const pct = maxT > 0 ? Math.round(total / maxT * 100) : 0;
+      document.getElementById('resTotal').textContent = `${total}/${maxT}`;
+      document.getElementById('resPct').textContent = `${pct}%`;
+      document.getElementById('resGrade').textContent = finalGrade(pct);
+      const fin = document.getElementById('resFinal');
+      fin.textContent = pct >= 50 ? '✅ نتيجة: ناجح' : '❌ نتيجة: راسب';
+      fin.className = 'final-badge ' + (pct >= 50 ? 'final-pass' : 'final-fail');
+      res.style.display = 'block';
+      res.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    document.getElementById('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') searchStudent(); });
+  </script>
+</body>
+
+</html>

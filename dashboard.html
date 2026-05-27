@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوحة التحكم – نظام النتائج</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="dashboard.css">
+</head>
+
+<body>
+
+
+  <div id="loginPage">
+    <div class="login-card">
+      <div class="login-icon">🔐</div>
+      <h2>بوابة المسؤول</h2>
+      <p>أدخل كلمة المرور للدخول إلى لوحة التحكم</p>
+      <div class="login-err" id="loginErr">❌ كلمة المرور غير صحيحة. حاول مرة أخرى.</div>
+      <div class="lf"><label>البريد الإلكتروني</label><input id="emailIn" type="email" placeholder="admin@school.edu" />
+      </div>
+      <div class="lf"><label>كلمة المرور</label><input id="passIn" type="password" placeholder="••••••••" /></div>
+      <button class="btn-login" onclick="doLogin()">دخول إلى لوحة التحكم</button>
+      <a class="back-link" href="index.html">طالب؟ اعرض نتيجتك هنا ←</a>
+    </div>
+  </div>
+
+
+  <div id="dashPage">
+    <div class="dash-header">
+      <div class="title">
+        <h2>🎓 لوحة التحكم</h2>
+        <p>مدرسة WE الثانوية للتكنولوجيا التطبيقية</p>
+      </div>
+      <button class="btn-logout" onclick="doLogout()">تسجيل خروج</button>
+    </div>
+
+    <div class="dash-body">
+      <div class="stats" id="statsGrid">
+        <div class="stat">
+          <div class="num" id="stTotal">—</div>
+          <div class="lbl">إجمالي الطلاب</div>
+        </div>
+        <div class="stat">
+          <div class="num" id="stPass">—</div>
+          <div class="lbl">ناجحون</div>
+        </div>
+        <div class="stat">
+          <div class="num" id="stFail">—</div>
+          <div class="lbl">راسبون</div>
+        </div>
+        <div class="stat">
+          <div class="num" id="stBlk">—</div>
+          <div class="lbl">محجوبون</div>
+        </div>
+      </div>
+
+
+      <div class="add-card">
+        <h3>➕ إضافة طالب جديد</h3>
+        <div class="success-msg" id="addOk">✅ تم إضافة الطالب بنجاح!</div>
+        <div class="err-msg" id="addErr"></div>
+        <div class="form-row">
+          <div class="fg"><label>اسم الطالب الكامل</label><input id="nName" type="text"
+              placeholder="مثال: أحمد محمد علي" /></div>
+          <div class="fg"><label>كود الطالب</label><input id="nCode" type="text" placeholder="مثال: S001" /></div>
+          <div class="fg"><label>الصف الدراسي</label>
+            <select id="nGrade">
+              <option value="1">الصف الأول</option>
+              <option value="2">الصف الثاني</option>
+              <option value="3">الصف الثالث</option>
+            </select>
+          </div>
+        </div>
+        <div class="subjects-section">
+          <h4>📚 المواد والدرجات</h4>
+          <div id="subjectsList"></div>
+          <button class="btn-add-sub" onclick="addSubjectRow()">+ إضافة مادة</button>
+        </div>
+        <div class="blocked-row">
+          <input type="checkbox" id="nBlocked" />
+          <label for="nBlocked">🚫 حجب النتيجة (رسوم غير مسددة)</label>
+        </div>
+        <button class="btn-submit" onclick="addStudent()">حفظ الطالب</button>
+      </div>
+
+
+      <div class="section-title">قائمة الطلاب</div>
+      <div class="tabs">
+        <div class="tab active" onclick="filterBy('all',this)">الكل</div>
+        <div class="tab" onclick="filterBy('1',this)">الصف الأول</div>
+        <div class="tab" onclick="filterBy('2',this)">الصف الثاني</div>
+        <div class="tab" onclick="filterBy('3',this)">الصف الثالث</div>
+        <div class="tab" onclick="filterBy('blocked',this)">محجوبون</div>
+      </div>
+      <div id="studentsList">
+        <div class="spinner">جاري التحميل...</div>
+      </div>
+    </div>
+  </div>
+
+
+  <div class="modal-overlay" id="editModal">
+    <div class="modal">
+      <h3>✏️ تعديل بيانات الطالب</h3>
+      <div class="form-row">
+        <div class="fg"><label>الاسم</label><input id="eeName" type="text" /></div>
+        <div class="fg"><label>الكود</label><input id="eeCode" type="text" /></div>
+        <div class="fg"><label>الصف</label>
+          <select id="eeGrade">
+            <option value="1">الصف الأول</option>
+            <option value="2">الصف الثاني</option>
+            <option value="3">الصف الثالث</option>
+          </select>
+        </div>
+      </div>
+      <div class="subjects-section">
+        <h4>📚 المواد والدرجات</h4>
+        <div id="editSubsList"></div>
+        <button class="btn-add-sub" onclick="addEditSubRow()">+ إضافة مادة</button>
+      </div>
+      <div class="blocked-row">
+        <input type="checkbox" id="eeBlocked" />
+        <label for="eeBlocked">🚫 حجب النتيجة</label>
+      </div>
+      <div class="modal-btns">
+        <button class="btn-cancel" onclick="closeModal()">إلغاء</button>
+        <button class="btn-delete" onclick="deleteStudent()">🗑️ حذف</button>
+        <button class="btn-save" onclick="saveEdit()">💾 حفظ التعديلات</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="dashboard.js"></script>
+</body>
+
+</html>
